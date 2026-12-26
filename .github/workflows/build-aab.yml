@@ -39,54 +39,13 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install npm dependencies
-        run: npm install --no-audit --no-fund
-
-      - name: Add Capacitor Android platform
-        run: npx cap add android
-
-      - name: Install Android SDK platform required by the template
-        run: |
-          SDK_VER=$(grep -oE 'compileSdkVersion[[:space:]]*=[[:space:]]*[0-9]+' android/variables.gradle | grep -oE '[0-9]+' | head -n1)
-          echo "compileSdkVersion = ${SDK_VER}"
-          sdkmanager "platforms;android-${SDK_VER}" "platform-tools" > /dev/null
-          yes | sdkmanager --licenses > /dev/null || true
-
-      - name: Sync web assets into android/
-        run: npx cap sync android
-
-      - name: Patch Android project (VIBRATE, portrait, version, signing, launcher icon)
+      - name: Build release AAB (SDK setup -> cap add -> patch -> gradlew bundleRelease)
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: python3 scripts/patch-android.py
-
-      - name: Build release AAB (bundleRelease)
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew bundleRelease --no-daemon --stacktrace
-
-      - name: Verify AAB output
-        run: |
-          ls -l android/app/build/outputs/bundle/release/
-          AAB=$(find android/app/build/outputs/bundle/release -maxdepth 1 -name '*.aab' | head -n1)
-          test -n "$AAB" || { echo "No .aab produced"; exit 1; }
-          BYTES=$(stat -c%s "$AAB")
-          SHA=$(sha256sum "$AAB" | cut -d' ' -f1)
-          echo "AAB: $AAB ($BYTES bytes)"
-          echo "SHA-256: $SHA"
-          {
-            echo "### AAB build result"
-            echo ""
-            echo "- File: \`$AAB\` ($BYTES bytes)"
-            echo "- SHA-256: \`$SHA\`"
-          } >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/ci-build-aab.sh
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
