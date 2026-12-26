@@ -1,0 +1,11 @@
+{
+  "appId": "com.junamlee.stackup",
+  "appName": "스택 업!",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#38BDF8"
+  }
+}

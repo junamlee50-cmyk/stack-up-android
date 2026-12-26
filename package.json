@@ -1,0 +1,19 @@
+{
+  "name": "stack-up-game",
+  "version": "2.0.0",
+  "private": true,
+  "description": "스택 업! 원터치 쌓기 — Capacitor Android wrapper for Google Play (AAB)",
+  "scripts": {
+    "sync": "cap sync android",
+    "open": "cap open android",
+    "aab": "cap sync android && cd android && ./gradlew bundleRelease",
+    "apk:debug": "cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1"
+  }
+}

@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>스택 업! 원터치 쌓기</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    touch-action: manipulation;
+    background: linear-gradient(180deg, #38BDF8 0%, #FED7AA 100%);
+  }
+  #stage {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    touch-action: manipulation;
+    transition: background 600ms ease;
+  }
+  #world {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 100%;
+    will-change: transform;
+  }
+  .blk {
+    position: absolute;
+    left: 0;
+    border-radius: 6px;
+    box-shadow: inset 0 5px 0 rgba(255,255,255,.32), inset 0 -4px 0 rgba(0,0,0,.18), 0 6px 16px rgba(0,0,0,.16);
+    will-change: transform, left, width;
+  }
+  .pillar {
+    position: absolute;
+    border-radius: 6px 6px 0 0;
+    background: rgba(15, 23, 42, 0.28);
+  }
+
+  /* Perfect combo ring + particle effects (pure CSS div animations) */
+  .fx { position: absolute; pointer-events: none; }
+  .ring {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 4px solid #FDE047;
+    box-shadow: 0 0 16px rgba(253, 224, 71, .85), inset 0 0 8px rgba(255, 255, 255, .6);
+    animation: ringPop 520ms ease-out both;
+  }
+  @keyframes ringPop {
+    0% { transform: translate(-50%, 50%) scale(.35); opacity: 1; }
+    100% { transform: translate(-50%, 50%) scale(4.4); opacity: 0; }
+  }
+  .spark {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    animation: sparkFly 620ms cubic-bezier(.15, .7, .3, 1) both;
+  }
+  .spark.star { border-radius: 50%; }
+  @keyframes sparkFly {
+    0% { transform: translate(-50%, 50%) translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+    70% { opacity: 1; }
+    100% { transform: translate(-50%, 50%) translate(var(--dx), var(--dy)) scale(.25) rotate(var(--rot)); opacity: 0; }
+  }
+
+  .hud {
+    position: fixed;
+    top: calc(18px + env(safe-area-inset-top));
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .score {
+    font-size: 62px;
+    font-weight: 800;
+    line-height: 1;
+    color: #FFFFFF;
+    text-shadow: 0 4px 18px rgba(0, 0, 0, .28);
+    transition: transform 110ms ease-out;
+  }
+  .score.pop { transform: scale(1.18); }
+  .best-row {
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, .95);
+    background: rgba(15, 23, 42, .38);
+    padding: 5px 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .combo {
+    margin-top: 8px;
+    font-size: 18px;
+    font-weight: 800;
+    color: #FDE047;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, .4);
+    opacity: 0;
+    transition: opacity 150ms ease-out;
+  }
+  .combo.show { opacity: 1; }
+  .flash {
+    position: fixed;
+    inset: 0;
+    background: rgba(253, 224, 71, 0.35);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 220ms ease-out;
+    z-index: 8;
+  }
+  .flash.on { opacity: 1; transition: none; }
+
+  .mute-btn {
+    position: fixed;
+    top: calc(14px + env(safe-area-inset-top));
+    right: 14px;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, .42);
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 30;
+  }
+  .mute-btn:active { transform: scale(.92); }
+  .mute-btn .ic-off { display: none; }
+  .mute-btn.muted .ic-on { display: none; }
+  .mute-btn.muted .ic-off { display: block; }
+  .mute-btn.muted { background: rgba(15, 23, 42, .26); color: rgba(255, 255, 255, .82); }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 24px calc(32px + env(safe-area-inset-bottom));
+    z-index: 20;
+    background: rgba(15, 23, 42, .22);
+  }
+  .overlay.hidden { display: none; }
+  .card {
+    background: rgba(15, 23, 42, .82);
+    border-radius: 24px;
+    padding: 28px 24px;
+    max-width: 320px;
+    width: 100%;
+    text-align: center;
+    color: #FFFFFF;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, .35);
+  }
+  .title { margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; }
+  .sub { margin: 10px 0 20px; font-size: 14px; line-height: 1.5; color: rgba(255,255,255,.85); }
+  .sub.small { margin: -10px 0 18px; font-size: 12px; color: rgba(255,255,255,.72); }
+  .result-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 14px 0 12px; }
+  .rbox { background: rgba(255,255,255,.12); border-radius: 14px; padding: 12px 6px; }
+  .rnum { font-size: 22px; font-weight: 800; white-space: nowrap; }
+  .rlbl { font-size: 11px; color: rgba(255,255,255,.75); margin-top: 2px; white-space: nowrap; }
+  .plays-line { font-size: 13px; font-weight: 600; color: rgba(255,255,255,.8); margin: 0 0 18px; }
+  .play-btn {
+    width: 100%;
+    min-height: 52px;
+    border: 0;
+    border-radius: 16px;
+    background: #FDE047;
+    color: #0F172A;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .play-btn:active { transform: scale(.96); }
+  .hint {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(28px + env(safe-area-inset-bottom));
+    text-align: center;
+    font-size: 15px;
+    font-weight: 700;
+    color: #FFFFFF;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, .45);
+    pointer-events: none;
+    z-index: 9;
+  }
+  .hint.hidden { display: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="world"></div>
+</div>
+<div class="flash" id="flash"></div>
+
+<button class="mute-btn" id="mute-btn" type="button" aria-label="소리 끄기" aria-pressed="false">
+  <svg class="ic-on" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.2 8.6a4.8 4.8 0 0 1 0 6.8M18.8 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  <svg class="ic-off" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+</button>
+
+<div class="hud">
+  <div class="score" id="score-el">0</div>
+  <div class="best-row">최고 <span id="best-el">0</span>층 · 오늘 <span id="daily-el">0</span>층 · 도전 <span id="plays-el">0</span>회</div>
+  <div class="combo" id="combo-el">PERFECT ×2</div>
+</div>
+
+<div class="overlay" id="start-overlay">
+  <div class="card">
+    <h1 class="title">스택 업!</h1>
+    <p class="sub">화면 아무 곳이나 <strong>딱 한 번 탭</strong>해서 움직이는 블록을 쌓으세요!<br>정확히 맞추면 <strong>콤보 보너스</strong>!</p>
+    <p class="sub small">효과음·진동 피드백 켜짐 · 오른쪽 위 버튼으로 음소거</p>
+    <button class="play-btn" id="start-btn" type="button">시작하기</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="over-overlay">
+  <div class="card">
+    <h1 class="title" id="over-title">아쉽다!</h1>
+    <div class="result-grid">
+      <div class="rbox"><div class="rnum" id="over-score">0층</div><div class="rlbl">이번 기록</div></div>
+      <div class="rbox"><div class="rnum" id="over-daily">0층</div><div class="rlbl">오늘 최고</div></div>
+      <div class="rbox"><div class="rnum" id="over-best">0층</div><div class="rlbl">전체 최고</div></div>
+    </div>
+    <div class="plays-line" id="over-plays">도전 0회</div>
+    <button class="play-btn" id="retry-btn" type="button">한 번 더 도전!</button>
+  </div>
+</div>
+
+<div class="hint hidden" id="hint-el">아무 곳이나 탭해서 쌓기!</div>
+
+<script>
+(function () {
+  var stage = document.getElementById('stage');
+  var world = document.getElementById('world');
+  var scoreEl = document.getElementById('score-el');
+  var bestEl = document.getElementById('best-el');
+  var dailyEl = document.getElementById('daily-el');
+  var playsEl = document.getElementById('plays-el');
+  var comboEl = document.getElementById('combo-el');
+  var flashEl = document.getElementById('flash');
+  var muteBtn = document.getElementById('mute-btn');
+  var startOverlay = document.getElementById('start-overlay');
+  var overOverlay = document.getElementById('over-overlay');
+  var overTitle = document.getElementById('over-title');
+  var overScore = document.getElementById('over-score');
+  var overDaily = document.getElementById('over-daily');
+  var overBest = document.getElementById('over-best');
+  var overPlays = document.getElementById('over-plays');
+  var hintEl = document.getElementById('hint-el');
+
+  // Existing localStorage keys are kept as-is (best score + games played).
+  var BEST_KEY = 'stack_best_score';
+  var PLAYS_KEY = 'stack_games_played';
+  // New v2 keys: daily best record + mute preference.
+  var DAILY_KEY = 'stack_daily_best';
+  var DATE_KEY = 'stack_daily_date';
+  var MUTE_KEY = 'stack_muted';
+
+  function todayStr() {
+    var d = new Date();
+    var m = d.getMonth() + 1;
+    var day = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' + m : '' + m) + '-' + (day < 10 ? '0' + day : '' + day);
+  }
+
+  var best = 0;
+  var plays = 0;
+  var daily = 0;
+  var dailyDate = '';
+  var muted = false;
+  try {
+    best = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0;
+    plays = parseInt(localStorage.getItem(PLAYS_KEY) || '0', 10) || 0;
+    dailyDate = localStorage.getItem(DATE_KEY) || '';
+    daily = parseInt(localStorage.getItem(DAILY_KEY) || '0', 10) || 0;
+    muted = localStorage.getItem(MUTE_KEY) === '1';
+  } catch (e) {}
+  var today = todayStr();
+  if (dailyDate !== today) daily = 0;
+  bestEl.textContent = best;
+  dailyEl.textContent = daily;
+  playsEl.textContent = plays;
+
+  function paintMute() {
+    if (muted) muteBtn.classList.add('muted');
+    else muteBtn.classList.remove('muted');
+    muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    muteBtn.setAttribute('aria-label', muted ? '소리 켜기' : '소리 끄기');
+  }
+  paintMute();
+
+  // ---------- Sound (Web Audio API) ----------
+  var audioCtx = null;
+
+  function ensureAudio() {
+    if (muted) return null;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended' && audioCtx.resume) audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+
+  function playTone(type, f0, f1, delay, dur, vol) {
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      var t0 = ctx.currentTime + (delay || 0);
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f0, t0);
+      if (f1 && f1 > 0) osc.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.04);
+    } catch (e) {}
+  }
+
+  function sfxPlace(scoreAtPlace) {
+    var f = 560 + Math.min(scoreAtPlace * 8, 240);
+    playTone('triangle', f, f * 0.62, 0, 0.085, 0.2);
+  }
+  function sfxSlice() {
+    playTone('triangle', 340, 180, 0, 0.08, 0.15);
+  }
+  function sfxPerfect(comboCount) {
+    var base = 784 + Math.min(comboCount - 1, 10) * 48;
+    playTone('sine', base, 0, 0, 0.16, 0.16);
+    playTone('sine', base * 1.26, 0, 0.055, 0.18, 0.13);
+    playTone('triangle', base * 1.5, 0, 0.11, 0.26, 0.12);
+    playTone('sine', base * 2, 0, 0.17, 0.34, 0.09);
+  }
+  function sfxOver() {
+    playTone('sine', 150, 46, 0, 0.42, 0.4);
+    playTone('triangle', 110, 40, 0.02, 0.3, 0.2);
+  }
+
+  function vibrate(pattern) {
+    try {
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    } catch (e) {}
+  }
+
+  var W = 360, H = 720;
+  function measure() {
+    W = window.innerWidth || document.documentElement.clientWidth || 360;
+    H = window.innerHeight || document.documentElement.clientHeight || 720;
+  }
+  measure();
+  window.addEventListener('resize', measure);
+
+  var BH = 28; // block height px
+  var BASE_Y = 140; // pixels from bottom for floor 0
+  var state = 'start';
+  var stack = [];
+  var current = null;
+  var curEl = null;
+  var score = 0;
+  var combo = 0;
+  var baseW = 200;
+  var camOffset = 0;
+  var targetCam = 0;
+  var gameStartAt = 0;
+  var lastTapAt = 0;
+  var lastTs = 0;
+
+  function blockHue(idx) { return (195 + idx * 14) % 360; }
+  function paintBlock(el, idx) {
+    var h = blockHue(idx);
+    el.style.background = 'linear-gradient(180deg, hsl(' + h + ',82%,64%) 0%, hsl(' + h + ',74%,46%) 100%)';
+  }
+  function updateSky() {
+    var t = Math.min(score / 40, 1);
+    var r1 = Math.round(56 + (15 - 56) * t), g1 = Math.round(189 + (23 - 189) * t), b1 = Math.round(248 + (42 - 248) * t);
+    var r2 = Math.round(254 + (88 - 254) * t), g2 = Math.round(215 + (28 - 215) * t), b2 = Math.round(170 + (135 - 170) * t);
+    stage.style.background = 'linear-gradient(180deg, rgb(' + r1 + ',' + g1 + ',' + b1 + ') 0%, rgb(' + r2 + ',' + g2 + ',' + b2 + ') 100%)';
+  }
+
+  function makeBlockEl(x, floor, w, idx) {
+    var el = document.createElement('div');
+    el.className = 'blk';
+    el.style.left = Math.round(x) + 'px';
+    el.style.bottom = (BASE_Y + floor * BH) + 'px';
+    el.style.width = Math.round(w) + 'px';
+    el.style.height = BH + 'px';
+    paintBlock(el, idx);
+    world.appendChild(el);
+    return el;
+  }
+
+  // ---------- Perfect combo ring / particle effects (div + CSS only) ----------
+  var FX_COLORS = ['#FDE047', '#FFFFFF', '#FB7185', '#38BDF8', '#4ADE80', '#F472B6'];
+
+  function removeElLater(el, ms) {
+    setTimeout(function () {
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    }, ms);
+  }
+
+  function spawnRing(cx, cy, delay) {
+    var ring = document.createElement('div');
+    ring.className = 'fx ring';
+    ring.style.left = Math.round(cx) + 'px';
+    ring.style.bottom = Math.round(cy) + 'px';
+    if (delay) ring.style.animationDelay = delay + 'ms';
+    world.appendChild(ring);
+    removeElLater(ring, 560 + (delay || 0));
+  }
+
+  function spawnPerfectFx(cx, cy, comboCount) {
+    spawnRing(cx, cy, 0);
+    if (comboCount >= 3) spawnRing(cx, cy, 110);
+    var n = Math.min(8 + comboCount * 2, 24);
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement('div');
+      p.className = 'fx spark' + (i % 3 === 0 ? ' star' : '');
+      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.6;
+      var dist = 44 + Math.random() * 52;
+      p.style.left = Math.round(cx) + 'px';
+      p.style.bottom = Math.round(cy) + 'px';
+      p.style.setProperty('--dx', Math.round(Math.cos(ang) * dist) + 'px');
+      p.style.setProperty('--dy', Math.round(-Math.sin(ang) * dist) + 'px');
+      p.style.setProperty('--rot', Math.round((Math.random() * 2 - 1) * 260) + 'deg');
+      p.style.background = FX_COLORS[i % FX_COLORS.length];
+      p.style.animationDelay = Math.round(Math.random() * 70) + 'ms';
+      world.appendChild(p);
+      removeElLater(p, 760);
+    }
+  }
+
+  function initGame() {
+    measure();
+    world.innerHTML = '';
+    baseW = Math.min(Math.max(W * 0.56, 170), 240);
+    var startX = (W - baseW) / 2;
+
+    // Static support pillar under floor 0
+    var pillar = document.createElement('div');
+    pillar.className = 'pillar';
+    pillar.style.left = Math.round(startX) + 'px';
+    pillar.style.bottom = '-40px';
+    pillar.style.width = Math.round(baseW) + 'px';
+    pillar.style.height = (BASE_Y + 40) + 'px';
+    world.appendChild(pillar);
+
+    // Base block (floor 0)
+    var baseEl = makeBlockEl(startX, 0, baseW, 0);
+    stack = [{ x: startX, w: baseW, floor: 0, el: baseEl }];
+    score = 0;
+    combo = 0;
+    camOffset = 0;
+    targetCam = 0;
+    world.style.transform = 'translateY(0px)';
+    scoreEl.textContent = '0';
+    comboEl.classList.remove('show');
+    updateSky();
+    spawnNext();
+    state = 'play';
+    gameStartAt = Date.now();
+    lastTapAt = Date.now();
+    startOverlay.classList.add('hidden');
+    overOverlay.classList.add('hidden');
+    hintEl.classList.remove('hidden');
+  }
+
+  function spawnNext() {
+    var prev = stack[stack.length - 1];
+    var floor = prev.floor + 1;
+    var dir = (floor % 2 === 1) ? 1 : -1;
+    var speed = Math.min(135 + score * 9, 430);
+    var offset = Math.min(prev.w * 0.45, 70);
+    var sx = dir === 1 ? Math.max(4, prev.x - offset) : Math.min(W - prev.w - 4, prev.x + offset);
+    curEl = makeBlockEl(sx, floor, prev.w, floor);
+    current = { x: sx, w: prev.w, floor: floor, dir: dir, speed: speed };
+  }
+
+  function dropFallPiece(x, floor, w, idx, dir) {
+    var el = makeBlockEl(x, floor, w, idx);
+    el.style.transition = 'transform 650ms cubic-bezier(.45,0,.9,.6), opacity 650ms ease';
+    requestAnimationFrame(function () {
+      el.style.transform = 'translateY(380px) rotate(' + (dir * 28) + 'deg)';
+      el.style.opacity = '0';
+    });
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 700);
+  }
+
+  function flashPerfect() {
+    flashEl.classList.add('on');
+    setTimeout(function () { flashEl.classList.remove('on'); }, 80);
+  }
+
+  function placeBlock() {
+    if (state !== 'play' || !current || !curEl) return;
+    hintEl.classList.add('hidden');
+    var prev = stack[stack.length - 1];
+    var diff = current.x - prev.x;
+    var absDiff = Math.abs(diff);
+
+    if (absDiff >= current.w) {
+      // Missed
+      dropFallPiece(current.x, current.floor, current.w, current.floor, current.dir);
+      if (curEl.parentNode) curEl.parentNode.removeChild(curEl);
+      curEl = null;
+      current = null;
+      gameOver();
+      return;
+    }
+
+    var tol = Math.max(6, Math.min(12, prev.w * 0.05));
+    var newX, newW;
+    if (absDiff <= tol) {
+      combo++;
+      var bonus = combo >= 3 ? 6 : 0;
+      newW = Math.min(prev.w + bonus, baseW);
+      newX = prev.x - (newW - prev.w) / 2;
+      curEl.style.left = Math.round(newX) + 'px';
+      curEl.style.width = Math.round(newW) + 'px';
+      flashPerfect();
+      spawnPerfectFx(newX + newW / 2, BASE_Y + current.floor * BH + BH / 2, combo);
+      sfxPlace(score);
+      sfxPerfect(combo);
+      vibrate([10, 26, 22]);
+      comboEl.textContent = 'PERFECT ×' + combo + (bonus ? ' (+폭 회복!)' : '');
+      comboEl.classList.add('show');
+    } else {
+      combo = 0;
+      comboEl.classList.remove('show');
+      newW = current.w - absDiff;
+      newX = Math.max(current.x, prev.x);
+      var cutX = diff > 0 ? newX + newW : current.x;
+      curEl.style.left = Math.round(newX) + 'px';
+      curEl.style.width = Math.round(newW) + 'px';
+      dropFallPiece(cutX, current.floor, absDiff, current.floor, diff > 0 ? 1 : -1);
+      sfxSlice();
+      vibrate(8);
+    }
+
+    stack.push({ x: newX, w: newW, floor: current.floor, el: curEl });
+    curEl = null;
+    current = null;
+    score++;
+    scoreEl.textContent = score;
+    scoreEl.classList.remove('pop');
+    void scoreEl.offsetWidth;
+    scoreEl.classList.add('pop');
+    updateSky();
+
+    if (score >= 4) {
+      targetCam = (score - 3) * BH;
+    }
+    spawnNext();
+  }
+
+  function gameOver() {
+    state = 'over';
+    plays++;
+    var isNew = score > best;
+    var isDailyNew = score > daily;
+    if (isNew) best = score;
+    if (isDailyNew) daily = score;
+    var t = todayStr();
+    today = t;
+    try {
+      localStorage.setItem(BEST_KEY, String(best));
+      localStorage.setItem(PLAYS_KEY, String(plays));
+      localStorage.setItem(DAILY_KEY, String(daily));
+      localStorage.setItem(DATE_KEY, t);
+    } catch (e) {}
+    bestEl.textContent = best;
+    dailyEl.textContent = daily;
+    playsEl.textContent = plays;
+    sfxOver();
+    vibrate(70);
+    if (score > 0 && isNew) overTitle.textContent = '신기록 달성! 🎉';
+    else if (score > 0 && isDailyNew) overTitle.textContent = '오늘의 신기록! 🔥';
+    else if (score >= 12) overTitle.textContent = '오, 제법인데?';
+    else overTitle.textContent = '한 번 더!';
+    overScore.textContent = score + '층';
+    overDaily.textContent = daily + '층';
+    overBest.textContent = best + '층';
+    overPlays.textContent = '도전 ' + plays + '회';
+    setTimeout(function () {
+      overOverlay.classList.remove('hidden');
+    }, 320);
+  }
+
+  // Event handlers
+  function onStart(e) {
+    if (e) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); }
+    if (Date.now() - gameStartAt < 300) return;
+    ensureAudio();
+    vibrate(8);
+    initGame();
+  }
+  function onStageTap(e) {
+    if (state !== 'play') return;
+    if (e && e.cancelable) e.preventDefault();
+    var now = Date.now();
+    if (now - gameStartAt < 280) return;
+    if (now - lastTapAt < 120) return;
+    lastTapAt = now;
+    placeBlock();
+  }
+  document.getElementById('start-btn').addEventListener('click', onStart);
+  document.getElementById('start-btn').addEventListener('touchend', onStart, { passive: false });
+  document.getElementById('retry-btn').addEventListener('click', onStart);
+  document.getElementById('retry-btn').addEventListener('touchend', onStart, { passive: false });
+  stage.addEventListener('touchstart', onStageTap, { passive: false });
+  stage.addEventListener('mousedown', onStageTap);
+
+  muteBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    muted = !muted;
+    try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (err) {}
+    paintMute();
+    if (!muted) sfxPlace(0);
+  });
+
+  // Main animation loop (pure DOM positions!)
+  function tick(ts) {
+    if (!lastTs) lastTs = ts;
+    var dt = Math.min((ts - lastTs) / 1000, 0.05);
+    lastTs = ts;
+
+    if (Math.abs(targetCam - camOffset) > 0.3) {
+      camOffset += (targetCam - camOffset) * Math.min(dt * 8, 1);
+      world.style.transform = 'translateY(' + Math.round(camOffset) + 'px)';
+    }
+
+    if (state === 'play' && current && curEl) {
+      current.x += current.dir * current.speed * dt;
+      var minX = -current.w * 0.1;
+      var maxX = W - current.w * 0.9;
+      if (current.x <= minX) { current.x = minX; current.dir = 1; }
+      if (current.x >= maxX) { current.x = maxX; current.dir = -1; }
+      curEl.style.left = current.x.toFixed(1) + 'px';
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

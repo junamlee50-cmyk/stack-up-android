@@ -1,0 +1,22 @@
+# Node
+node_modules/
+npm-debug.log*
+
+# Capacitor Android project (generated in CI by `npx cap add android`)
+android/
+
+# Keys / secrets — 절대 커밋 금지
+*.keystore
+*.jks
+key.properties
+*.p12
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
