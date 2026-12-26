@@ -23,16 +23,19 @@
 | `android-assets/icons/` | `icon-512.png`으로 만든 런처 아이콘(mdpi~xxxhdpi, 원형, adaptive foreground) + 배경색 |
 | `docs/privacy-policy.html` | 개인정보처리방침 (KO/EN, GitHub Pages `/docs`에서 서빙) |
 | `docs/index.html` | 앱 안내 + 방침 링크 |
-| `.github/workflows/build-aab.yml` | Node 24 + JDK 21 + Android SDK로 `npx cap add android` → 패치 → `./gradlew bundleRelease` → `.aab` Artifact 업로드 |
+| `scripts/ci-build-aab.sh` | CI 빌드 본체(SDK 준비 → `npx cap add android` → 패치 → `./gradlew bundleRelease` → 산출물 검증) |
+| `.github/workflows/build-aab.yml` | Node 24 + JDK 21 설정 후 `scripts/ci-build-aab.sh` 호출 → `.aab` Artifact 업로드 (워크플로 파일은 GitHub App `workflows` 권한이 없어 웹 편집기로만 수정 가능) |
 
 ## 자동 빌드 흐름 (`Build Android AAB`)
 
-1. `push`(main, `www/**` 등 변경) 또는 **Actions 탭 → Run workflow** 수동 실행
-2. `npm install` → `npx cap add android` (Capacitor 9 템플릿: compileSdk/targetSdk 37, minSdk 26, Gradle 9.8.2, AGP 9.4.1)
-3. 템플릿 `variables.gradle`의 `compileSdkVersion`에 맞는 SDK 플랫폼 설치
-4. `npx cap sync android` → `python3 scripts/patch-android.py`
-5. `cd android && ./gradlew bundleRelease` → `android/app/build/outputs/bundle/release/app-release.aab`
-6. Artifact **`stack-up-release-aab`** 업로드 (보관 30일) — Actions 실행 화면 하단 Artifacts에서 다운로드, 또는 CLI:
+1. `push`(main, `www/**`·`scripts/**` 등 변경) 또는 **Actions 탭 → Run workflow** 수동 실행
+2. 워크플로는 Node 24 / JDK 21 설정 후 `bash scripts/ci-build-aab.sh` 한 번만 호출합니다. 빌드 로직은 전부 그 스크립트에 있습니다:
+   - 러너에 사전 설치된 Android SDK에서 `sdkmanager`를 찾아 라이선스 동의 (`android-actions/setup-android@v3`는 cmdline-tools 16에서 제거된 `tools` 패키지 때문에 실패해서 사용하지 않음)
+   - `npm install` → `npx cap add android` (Capacitor 9 템플릿: compileSdk/targetSdk 37, minSdk 26, Gradle 9.8.2, AGP 9.4.1)
+   - 템플릿 `variables.gradle`의 `compileSdkVersion`에 맞는 SDK 플랫폼 설치
+   - `npx cap sync android` → `python3 scripts/patch-android.py`
+   - `cd android && ./gradlew bundleRelease` → `android/app/build/outputs/bundle/release/app-release.aab`
+3. Artifact **`stack-up-release-aab`** 업로드 (보관 30일) — Actions 실행 화면 하단 Artifacts에서 다운로드, 또는 CLI:
 
 ```bash
 gh run download -R junamlee50-cmyk/stack-up-android -n stack-up-release-aab -D ./aab-download
