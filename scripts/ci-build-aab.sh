@@ -66,7 +66,29 @@ if [ -z "$SDK_VER" ]; then
   exit 1
 fi
 echo "compileSdkVersion = $SDK_VER"
-"$SDKMGR" "platforms;android-${SDK_VER}" "platform-tools" > /dev/null
+# Android 17(API 37)부터 SDK 플랫폼이 마이너 버전 패키지(platforms;android-37.0 등)로만 배포된다.
+# 정확한 버전 패키지를 먼저 시도하고, 없으면 마이너 0(android-<ver>.0) 패키지를 설치한다.
+LOGDIR="${RUNNER_TEMP:-/tmp}"
+mkdir -p "$LOGDIR"
+INSTALL_LOG="$LOGDIR/sdk-platform-install.log"
+PLATFORM_PKG=""
+for pkg in "platforms;android-${SDK_VER}" "platforms;android-${SDK_VER}.0"; do
+  echo "Trying $pkg ..."
+  if "$SDKMGR" "$pkg" > "$INSTALL_LOG" 2>&1; then
+    PLATFORM_PKG="$pkg"
+    break
+  fi
+  tail -n 2 "$INSTALL_LOG" || true
+done
+if [ -z "$PLATFORM_PKG" ]; then
+  echo "Could not install a platform for compileSdk ${SDK_VER}. Available platform packages:" >&2
+  "$SDKMGR" --list 2>/dev/null | grep -E 'platforms;android-3[0-9]' | tail -n 20 >&2 || true
+  exit 1
+fi
+echo "Installed platform package: $PLATFORM_PKG"
+# build-tools(예: 37.0.0)는 실패해도 AGP가 필요 시 자동 다운로드한다.
+"$SDKMGR" "platform-tools" > /dev/null 2>&1 || true
+"$SDKMGR" "build-tools;${SDK_VER}.0.0" > /dev/null 2>&1 || true
 echo "Installed platforms:"
 ls "$SDK_ROOT/platforms" | sort -V | tr '\n' ' '
 echo
