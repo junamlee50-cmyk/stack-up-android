@@ -83,6 +83,43 @@
     pointer-events: none;
     z-index: 10;
   }
+  /* v2.1: 현재 등급 배지 (플레이 화면 상단) */
+  .tier-badge {
+    margin-bottom: 4px;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.2;
+    color: #FFFFFF;
+    background: rgba(15, 23, 42, .42);
+    border: 1px solid rgba(255, 255, 255, .18);
+    padding: 4px 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+    transition: transform 160ms ease-out;
+  }
+  .tier-badge.pop { transform: scale(1.22); }
+  .tier-up {
+    position: fixed;
+    top: calc(214px + env(safe-area-inset-top));
+    left: 50%;
+    transform: translate(-50%, 6px);
+    max-width: 94vw;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, .62);
+    border: 1px solid rgba(253, 224, 71, .55);
+    text-align: center;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.3;
+    color: #FDE047;
+    opacity: 0;
+    transition: opacity 220ms ease, transform 220ms ease;
+    pointer-events: none;
+    z-index: 15;
+    white-space: nowrap;
+  }
+  .tier-up.show { opacity: 1; transform: translate(-50%, 0); }
   .score {
     font-size: 62px;
     font-weight: 800;
@@ -146,6 +183,28 @@
   .mute-btn.muted .ic-off { display: block; }
   .mute-btn.muted { background: rgba(15, 23, 42, .26); color: rgba(255, 255, 255, .82); }
 
+  /* v2.1: 세계 랭킹 버튼 (왼쪽 위) */
+  .rank-btn {
+    position: fixed;
+    top: calc(14px + env(safe-area-inset-top));
+    left: 14px;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(15, 23, 42, .42);
+    color: #FFFFFF;
+    font-size: 22px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 30;
+  }
+  .rank-btn:active { transform: scale(.92); }
+
   .overlay {
     position: fixed;
     inset: 0;
@@ -160,7 +219,7 @@
   .card {
     background: rgba(15, 23, 42, .82);
     border-radius: 24px;
-    padding: 28px 24px;
+    padding: 24px 22px 22px;
     max-width: 320px;
     width: 100%;
     text-align: center;
@@ -174,7 +233,48 @@
   .rbox { background: rgba(255,255,255,.12); border-radius: 14px; padding: 12px 6px; }
   .rnum { font-size: 22px; font-weight: 800; white-space: nowrap; }
   .rlbl { font-size: 11px; color: rgba(255,255,255,.75); margin-top: 2px; white-space: nowrap; }
-  .plays-line { font-size: 13px; font-weight: 600; color: rgba(255,255,255,.8); margin: 0 0 18px; }
+  .plays-line { font-size: 13px; font-weight: 600; color: rgba(255,255,255,.8); margin: 0 0 14px; }
+
+  /* v2.1: 게임 오버 — 현재 등급 / 다음 등급까지 남은 층수 */
+  .tier-box {
+    background: rgba(255,255,255,.10);
+    border-radius: 16px;
+    padding: 10px 12px 12px;
+    margin: 0 0 10px;
+  }
+  .tier-chip {
+    display: inline-block;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.25;
+    padding: 4px 14px;
+    border-radius: 999px;
+    background: rgba(253, 224, 71, .14);
+    color: #FDE047;
+    white-space: nowrap;
+  }
+  .tier-next {
+    margin-top: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, .88);
+    white-space: nowrap;
+  }
+  .tier-bar {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .14);
+    margin: 8px 0 0;
+    overflow: hidden;
+  }
+  .tier-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: #FDE047;
+    transition: width .35s ease;
+  }
+
   .play-btn {
     width: 100%;
     min-height: 52px;
@@ -187,6 +287,19 @@
     cursor: pointer;
   }
   .play-btn:active { transform: scale(.96); }
+  .ghost-btn {
+    width: 100%;
+    min-height: 46px;
+    margin-bottom: 10px;
+    border: 0;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .14);
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .ghost-btn:active { transform: scale(.96); }
   .hint {
     position: fixed;
     left: 0;
@@ -201,6 +314,158 @@
     z-index: 9;
   }
   .hint.hidden { display: none; }
+
+  /* ═══════ v2.1: 세계 랭킹 모달 ═══════ */
+  .rank-overlay {
+    z-index: 40;
+    background: rgba(15, 23, 42, .55);
+    padding: 16px 14px calc(16px + env(safe-area-inset-bottom));
+  }
+  .rank-card {
+    background: #101A2C;
+    border-radius: 24px;
+    padding: 16px 14px 12px;
+    width: 100%;
+    max-width: 360px;
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    color: #FFFFFF;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, .4);
+    text-align: left;
+  }
+  .rank-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }
+  .rank-title { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+  .rank-head-btns { display: flex; gap: 6px; }
+  .rank-icon-btn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .14);
+    color: #FFFFFF;
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .rank-icon-btn.hidden { display: none; }
+  .rank-icon-btn:active { transform: scale(.92); }
+  .sync-badge {
+    margin: 10px 0 12px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .01em;
+    line-height: 1.35;
+    padding: 6px 10px;
+    border-radius: 10px;
+    text-align: center;
+    border: 1px solid rgba(255, 255, 255, .2);
+    color: rgba(255, 255, 255, .85);
+    background: rgba(255, 255, 255, .08);
+  }
+  .sync-badge.local { color: #FDE68A; background: rgba(245, 158, 11, .16); border-color: rgba(245, 158, 11, .42); }
+  .sync-badge.live { color: #BBF7D0; background: rgba(34, 197, 94, .16); border-color: rgba(34, 197, 94, .42); }
+  .sync-badge.err { color: #FCA5A5; background: rgba(239, 68, 68, .16); border-color: rgba(239, 68, 68, .42); }
+  .rank-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    padding: 0 2px 2px;
+  }
+  .rank-box { background: rgba(255, 255, 255, .08); border-radius: 16px; padding: 12px; }
+  .rank-lbl { font-size: 11px; font-weight: 700; color: rgba(255, 255, 255, .65); }
+  .my-rank-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .my-rank-num { font-size: 30px; font-weight: 800; line-height: 1.15; }
+  .rank-sub { font-size: 12px; line-height: 1.4; color: rgba(255, 255, 255, .8); }
+  .tier-pill {
+    font-size: 13px;
+    font-weight: 800;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(253, 224, 71, .16);
+    color: #FDE047;
+    white-space: nowrap;
+  }
+  .rank-box .tier-bar { margin: 9px 0 6px; }
+  .rank-lbl-sec { margin: 14px 0 6px; font-size: 13px; font-weight: 800; color: rgba(255, 255, 255, .92); }
+  .nick-row { display: flex; gap: 8px; }
+  .nick-input {
+    flex: 1;
+    min-width: 0;
+    min-height: 42px;
+    border: 1px solid rgba(255, 255, 255, .22);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .1);
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 0 12px;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .nick-input::placeholder { color: rgba(255, 255, 255, .45); font-weight: 600; }
+  .nick-save {
+    min-height: 42px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 12px;
+    background: #FDE047;
+    color: #0F172A;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .nick-save:active { transform: scale(.96); }
+  .nick-msg { min-height: 16px; margin-top: 4px; font-size: 11px; font-weight: 600; color: #86EFAC; }
+  .rank-list { display: flex; flex-direction: column; gap: 4px; }
+  .rank-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .06);
+    font-size: 13px;
+  }
+  .rank-row.me { background: rgba(253, 224, 71, .16); outline: 1px solid rgba(253, 224, 71, .55); }
+  .rank-row .rk { width: 34px; font-weight: 800; color: rgba(255, 255, 255, .85); }
+  .rank-row .ti, .tier-row .ti { width: 20px; text-align: center; }
+  .rank-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+  .rank-row .sc { font-weight: 800; color: #FDE047; white-space: nowrap; }
+  .rank-row .dt { font-size: 11px; color: rgba(255, 255, 255, .6); white-space: nowrap; }
+  .rank-empty {
+    padding: 12px 10px;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, .68);
+    background: rgba(255, 255, 255, .05);
+    border-radius: 10px;
+  }
+  .tier-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; font-size: 13px; }
+  .tier-row.cur { background: rgba(253, 224, 71, .14); outline: 1px solid rgba(253, 224, 71, .5); }
+  .tier-row .tt { flex: 1; font-weight: 700; }
+  .tier-row .rr { color: rgba(255, 255, 255, .72); font-size: 12px; white-space: nowrap; }
+  .tier-row .now {
+    font-size: 10px;
+    font-weight: 800;
+    color: #0F172A;
+    background: #FDE047;
+    padding: 2px 6px;
+    border-radius: 999px;
+    margin-left: 6px;
+    vertical-align: 1px;
+  }
+  .rank-note { margin: 12px 2px 4px; font-size: 11px; line-height: 1.55; color: rgba(255, 255, 255, .6); }
+  .hidden { display: none !important; }
 </style>
 </head>
 <body>
@@ -209,16 +474,20 @@
 </div>
 <div class="flash" id="flash"></div>
 
+<button class="rank-btn" id="rank-btn" type="button" aria-label="세계 랭킹">🏆</button>
+
 <button class="mute-btn" id="mute-btn" type="button" aria-label="소리 끄기" aria-pressed="false">
   <svg class="ic-on" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.2 8.6a4.8 4.8 0 0 1 0 6.8M18.8 6a8.4 8.4 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
   <svg class="ic-off" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
 </button>
 
 <div class="hud">
+  <div class="tier-badge" id="tier-badge">🥉 Bronze</div>
   <div class="score" id="score-el">0</div>
   <div class="best-row">최고 <span id="best-el">0</span>층 · 오늘 <span id="daily-el">0</span>층 · 도전 <span id="plays-el">0</span>회</div>
   <div class="combo" id="combo-el">PERFECT ×2</div>
 </div>
+<div class="tier-up" id="tier-up"></div>
 
 <div class="overlay" id="start-overlay">
   <div class="card">
@@ -237,8 +506,64 @@
       <div class="rbox"><div class="rnum" id="over-daily">0층</div><div class="rlbl">오늘 최고</div></div>
       <div class="rbox"><div class="rnum" id="over-best">0층</div><div class="rlbl">전체 최고</div></div>
     </div>
+    <div class="tier-box">
+      <div class="tier-chip" id="over-tier-chip">🥉 Bronze (브론즈)</div>
+      <div class="tier-next" id="over-tier-next">다음 등급 🥈 Silver (실버) · 10층 남음</div>
+      <div class="tier-bar"><div class="tier-bar-fill" id="over-tier-fill"></div></div>
+    </div>
     <div class="plays-line" id="over-plays">도전 0회</div>
+    <button class="ghost-btn" id="over-rank-btn" type="button">🏆 랭킹 · 내 순위 보기</button>
     <button class="play-btn" id="retry-btn" type="button">한 번 더 도전!</button>
+  </div>
+</div>
+
+<div class="overlay hidden rank-overlay" id="rank-overlay">
+  <div class="rank-card" role="dialog" aria-modal="true" aria-label="세계 랭킹">
+    <div class="rank-head">
+      <div class="rank-title">🏆 세계 랭킹</div>
+      <div class="rank-head-btns">
+        <button class="rank-icon-btn hidden" id="rank-refresh" type="button" aria-label="새로고침">↻</button>
+        <button class="rank-icon-btn" id="rank-close" type="button" aria-label="닫기">✕</button>
+      </div>
+    </div>
+    <div class="sync-badge local" id="sync-badge">Global Sync: Ready (로컬 기록 저장 중)</div>
+
+    <div class="rank-scroll" id="rank-scroll">
+      <div class="rank-box">
+        <div class="my-rank-top">
+          <div>
+            <div class="rank-lbl">내 순위 · My Rank</div>
+            <div class="my-rank-num" id="my-rank-num">—</div>
+            <div class="rank-sub" id="my-rank-sub">로컬 모드</div>
+          </div>
+          <div class="tier-pill" id="my-tier-pill">🥉 Bronze</div>
+        </div>
+        <div class="tier-bar"><div class="tier-bar-fill" id="my-tier-fill"></div></div>
+        <div class="rank-sub" id="my-next-tier">다음 등급까지 10층 남음</div>
+      </div>
+
+      <div class="rank-lbl-sec">😎 닉네임 · Nickname</div>
+      <div class="nick-row">
+        <input class="nick-input" id="nick-input" type="text" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="닉네임 (최대 16자)" aria-label="닉네임">
+        <button class="nick-save" id="nick-save" type="button">저장</button>
+      </div>
+      <div class="nick-msg" id="nick-msg"></div>
+
+      <div id="live-section" class="hidden">
+        <div class="rank-lbl-sec">🌐 실시간 세계 Top 50</div>
+        <div id="top-list"></div>
+      </div>
+
+      <div id="local-section">
+        <div class="rank-lbl-sec">📜 내 기록 히스토리 · My History</div>
+        <div id="history-list"></div>
+      </div>
+
+      <div class="rank-lbl-sec">🏅 등급 기준표 · Tier List</div>
+      <div id="tier-table"></div>
+
+      <div class="rank-note" id="rank-note"></div>
+    </div>
   </div>
 </div>
 
@@ -264,6 +589,33 @@
   var overPlays = document.getElementById('over-plays');
   var hintEl = document.getElementById('hint-el');
 
+  // v2.1 DOM
+  var tierBadgeEl = document.getElementById('tier-badge');
+  var tierUpEl = document.getElementById('tier-up');
+  var rankBtn = document.getElementById('rank-btn');
+  var rankOverlay = document.getElementById('rank-overlay');
+  var rankCloseBtn = document.getElementById('rank-close');
+  var rankRefreshBtn = document.getElementById('rank-refresh');
+  var syncBadgeEl = document.getElementById('sync-badge');
+  var rankScroll = document.getElementById('rank-scroll');
+  var myRankNum = document.getElementById('my-rank-num');
+  var myRankSub = document.getElementById('my-rank-sub');
+  var myTierPill = document.getElementById('my-tier-pill');
+  var myTierFill = document.getElementById('my-tier-fill');
+  var myNextTier = document.getElementById('my-next-tier');
+  var nickInput = document.getElementById('nick-input');
+  var nickSaveBtn = document.getElementById('nick-save');
+  var nickMsg = document.getElementById('nick-msg');
+  var liveSection = document.getElementById('live-section');
+  var topListEl = document.getElementById('top-list');
+  var historyListEl = document.getElementById('history-list');
+  var tierTableEl = document.getElementById('tier-table');
+  var rankNoteEl = document.getElementById('rank-note');
+  var overTierChip = document.getElementById('over-tier-chip');
+  var overTierNext = document.getElementById('over-tier-next');
+  var overTierFill = document.getElementById('over-tier-fill');
+  var overRankBtn = document.getElementById('over-rank-btn');
+
   // Existing localStorage keys are kept as-is (best score + games played).
   var BEST_KEY = 'stack_best_score';
   var PLAYS_KEY = 'stack_games_played';
@@ -271,6 +623,54 @@
   var DAILY_KEY = 'stack_daily_best';
   var DATE_KEY = 'stack_daily_date';
   var MUTE_KEY = 'stack_muted';
+  // New v2.1 keys: nickname + anonymous player id + local run history.
+  var NICK_KEY = 'stack_nickname';
+  var PLAYER_KEY = 'stack_player_id';
+  var HIST_KEY = 'stack_history_v1';
+  var HISTORY_MAX = 30;
+
+  // ═══════════════════════════════════════════════════════════════════════
+  //  v2.1 세계 랭킹 — Supabase 실시간 연동 설정 (무료 · 선택)
+  //    · 두 값이 비어 있으면 '로컬 모드'로 안전하게 동작합니다. (가짜 유저/점수 없음)
+  //    · Supabase 무료 프로젝트 → Project Settings → API 의 값을 그대로 붙여넣고,
+  //      supabase/stack_scores.sql 을 먼저 SQL Editor 에서 실행하세요.
+  //    · anon public key 만 넣으세요. service_role 키는 절대 넣지 마세요.
+  // ═══════════════════════════════════════════════════════════════════════
+  var SUPABASE_URL = '';        // 예: 'https://abcdefghijkl.supabase.co'
+  var SUPABASE_ANON_KEY = '';   // 예: 'eyJhbGciOiJIUzI1NiIs...'
+  var SUPABASE_TABLE = 'stack_scores';
+
+  // ── 등급 7단계 (아이콘 + 영문/한글 병기) ──────────────────────────────────
+  var TIERS = [
+    { icon: '🥉', name: 'Bronze',      ko: '브론즈',       min: 0,  max: 9,    color: '#F3B27A' },
+    { icon: '🥈', name: 'Silver',      ko: '실버',         min: 10, max: 19,   color: '#E2E8F0' },
+    { icon: '🥇', name: 'Gold',        ko: '골드',         min: 20, max: 29,   color: '#FDE047' },
+    { icon: '💎', name: 'Platinum',    ko: '플래티넘',     min: 30, max: 44,   color: '#7DD3FC' },
+    { icon: '🔮', name: 'Diamond',     ko: '다이아몬드',   min: 45, max: 64,   color: '#C4B5FD' },
+    { icon: '👑', name: 'Master',      ko: '마스터',       min: 65, max: 89,   color: '#FCA5A5' },
+    { icon: '🔥', name: 'Grandmaster', ko: '그랜드마스터', min: 90, max: null, color: '#FDBA74' }
+  ];
+
+  function tierIndexFor(sc) {
+    var s = parseInt(sc, 10) || 0;
+    for (var i = TIERS.length - 1; i >= 0; i--) {
+      if (s >= TIERS[i].min) return i;
+    }
+    return 0;
+  }
+  function tierShort(t) { return t.icon + ' ' + t.name; }
+  function tierFull(t) { return t.icon + ' ' + t.name + ' (' + t.ko + ')'; }
+  function tierRangeText(t) { return t.max == null ? (t.min + '층+') : (t.min + '~' + t.max + '층'); }
+  function tierProgress(sc) {
+    var s = parseInt(sc, 10) || 0;
+    var i = tierIndexFor(s);
+    var t = TIERS[i];
+    var nxt = TIERS[i + 1] || null;
+    if (!nxt) return { idx: i, tier: t, next: null, remain: 0, pct: 100 };
+    var span = nxt.min - t.min;
+    var pct = Math.max(0, Math.min(100, ((s - t.min) / span) * 100));
+    return { idx: i, tier: t, next: nxt, remain: Math.max(0, nxt.min - s), pct: pct };
+  }
 
   function todayStr() {
     var d = new Date();
@@ -279,18 +679,68 @@
     return d.getFullYear() + '-' + (m < 10 ? '0' + m : '' + m) + '-' + (day < 10 ? '0' + day : '' + day);
   }
 
+  function sanitizeNick(v) {
+    v = String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim();
+    if (v.length > 16) v = v.slice(0, 16);
+    return v;
+  }
+  function makePlayerId() {
+    var hex = '';
+    try {
+      if (window.crypto && window.crypto.getRandomValues) {
+        var a = new Uint8Array(16);
+        window.crypto.getRandomValues(a);
+        for (var i = 0; i < a.length; i++) hex += ('0' + a[i].toString(16)).slice(-2);
+      }
+    } catch (e) {}
+    if (hex.length < 32) {
+      hex = '';
+      for (var j = 0; j < 32; j++) hex += Math.floor(Math.random() * 16).toString(16);
+    }
+    return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20, 32);
+  }
+  function isPlayerId(v) {
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
+  }
+
   var best = 0;
   var plays = 0;
   var daily = 0;
   var dailyDate = '';
   var muted = false;
+  var nickname = '';
+  var playerId = '';
+  var history = [];
   try {
     best = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0;
     plays = parseInt(localStorage.getItem(PLAYS_KEY) || '0', 10) || 0;
     dailyDate = localStorage.getItem(DATE_KEY) || '';
     daily = parseInt(localStorage.getItem(DAILY_KEY) || '0', 10) || 0;
     muted = localStorage.getItem(MUTE_KEY) === '1';
+    nickname = sanitizeNick(localStorage.getItem(NICK_KEY) || '');
+    playerId = String(localStorage.getItem(PLAYER_KEY) || '');
+    var rawHist = localStorage.getItem(HIST_KEY);
+    if (rawHist) {
+      var arr = JSON.parse(rawHist);
+      if (Object.prototype.toString.call(arr) === '[object Array]') {
+        for (var hi = 0; hi < arr.length && history.length < HISTORY_MAX; hi++) {
+          var it = arr[hi];
+          if (it && typeof it.s === 'number' && it.s > 0 && typeof it.t === 'number') {
+            history.push({ s: Math.floor(it.s), t: it.t });
+          }
+        }
+      }
+    }
   } catch (e) {}
+  if (!isPlayerId(playerId)) {
+    playerId = makePlayerId();
+    try { localStorage.setItem(PLAYER_KEY, playerId); } catch (e) {}
+  }
+  if (!nickname) {
+    nickname = 'Player' + (100 + Math.floor(Math.random() * 900));
+    try { localStorage.setItem(NICK_KEY, nickname); } catch (e) {}
+  }
+
   var today = todayStr();
   if (dailyDate !== today) daily = 0;
   bestEl.textContent = best;
@@ -387,6 +837,393 @@
   var lastTapAt = 0;
   var lastTs = 0;
 
+  // ═══════════════════════════════════════════════════════════════════════
+  //  v2.1 등급 배지 / 승급 토스트
+  // ═══════════════════════════════════════════════════════════════════════
+  var badgeTierIdx = -1;
+  var tierUpTimer = null;
+
+  function showTierUp(text) {
+    tierUpEl.textContent = text;
+    tierUpEl.classList.add('show');
+    if (tierUpTimer) clearTimeout(tierUpTimer);
+    tierUpTimer = setTimeout(function () { tierUpEl.classList.remove('show'); }, 1700);
+  }
+
+  function refreshTierBadge() {
+    var s = Math.max(Number(best) || 0, Number(score) || 0);
+    var idx = tierIndexFor(s);
+    var t = TIERS[idx];
+    tierBadgeEl.textContent = tierShort(t);
+    tierBadgeEl.style.color = t.color;
+    if (badgeTierIdx >= 0 && idx > badgeTierIdx) {
+      tierBadgeEl.classList.remove('pop');
+      void tierBadgeEl.offsetWidth;
+      tierBadgeEl.classList.add('pop');
+      showTierUp('🎉 ' + t.name + ' (' + t.ko + ') 승급!');
+    }
+    badgeTierIdx = idx;
+  }
+
+  function updateOverTier() {
+    var p = tierProgress(best);
+    overTierChip.textContent = tierFull(p.tier);
+    overTierChip.style.color = p.tier.color;
+    if (p.next) overTierNext.textContent = '다음 등급 ' + tierFull(p.next) + ' · ' + p.remain + '층 남음';
+    else overTierNext.textContent = '🔥 최고 등급 Grandmaster (그랜드마스터) 달성!';
+    overTierFill.style.width = p.pct.toFixed(1) + '%';
+  }
+
+  refreshTierBadge();
+
+  // ═══════════════════════════════════════════════════════════════════════
+  //  v2.1 랭킹 데이터 계층 — Supabase REST(PostgREST) · 외부 라이브러리 없음
+  // ═══════════════════════════════════════════════════════════════════════
+  function supaReady() { return !!(SUPABASE_URL && SUPABASE_ANON_KEY); }
+  function supaBase() { return String(SUPABASE_URL).replace(/\/+$/, '') + '/rest/v1'; }
+
+  function supaFetch(path, opts) {
+    opts = opts || {};
+    var headers = { 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY };
+    if (opts.headers) {
+      for (var k in opts.headers) {
+        if (Object.prototype.hasOwnProperty.call(opts.headers, k)) headers[k] = opts.headers[k];
+      }
+    }
+    opts.headers = headers;
+    var ctrl = null;
+    try {
+      ctrl = new AbortController();
+      opts.signal = ctrl.signal;
+    } catch (e) {}
+    return new Promise(function (resolve, reject) {
+      var timer = setTimeout(function () {
+        try { if (ctrl) ctrl.abort(); } catch (e) {}
+        reject(new Error('timeout'));
+      }, 9000);
+      fetch(supaBase() + path, opts).then(function (res) {
+        clearTimeout(timer);
+        resolve(res);
+      }, function (err) {
+        clearTimeout(timer);
+        reject(err);
+      });
+    });
+  }
+
+  function supaCount(query) {
+    return supaFetch('/' + SUPABASE_TABLE + '?select=player_id&' + query, {
+      method: 'GET',
+      headers: { 'Prefer': 'count=exact', 'Range-Unit': 'items', 'Range': '0-0' }
+    }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var cr = res.headers.get('Content-Range') || res.headers.get('content-range') || '';
+      var m = /\/(\d+)\s*$/.exec(cr);
+      return m ? (parseInt(m[1], 10) || 0) : 0;
+    });
+  }
+
+  function supaTop50() {
+    return supaFetch('/' + SUPABASE_TABLE + '?select=player_id,nickname,best_score,best_at&order=best_score.desc,best_at.asc&limit=50', {
+      method: 'GET'
+    }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (rows) {
+      return Object.prototype.toString.call(rows) === '[object Array]' ? rows : [];
+    });
+  }
+
+  function supaMyRow() {
+    return supaFetch('/' + SUPABASE_TABLE + '?select=player_id,nickname,best_score,best_at&player_id=eq.' + encodeURIComponent(playerId), {
+      method: 'GET'
+    }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (rows) {
+      return (rows && rows[0]) || null;
+    });
+  }
+
+  // 최고 기록만 서버에 반영(점수는 트리거로 내려가지 않음). 닉네임 변경도 같은 upsert 로 반영된다.
+  function supaSubmit(bestScore) {
+    if (!supaReady() || !(bestScore >= 1)) return Promise.resolve(false);
+    var body = [{ player_id: playerId, nickname: nickname, best_score: Math.min(Math.floor(bestScore), 999) }];
+    return supaFetch('/' + SUPABASE_TABLE + '?on_conflict=player_id', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return true;
+    });
+  }
+
+  // 전 세계 Top 50 + 내 정확한 세계 순위(#N) + 상위 %
+  // 동점이면 먼저 달성한 사람(best_at 작은 사람)이 위.
+  function fetchGlobalRanking() {
+    return supaSubmit(best).then(function () {
+      return supaMyRow();
+    }).then(function (row) {
+      if (row && row.best_score >= 1) {
+        return Promise.all([
+          supaCount('best_score=gt.' + row.best_score),
+          supaCount('best_score=eq.' + row.best_score + '&best_at=lt.' + row.best_at),
+          supaCount('player_id=not.is.null')
+        ]).then(function (a) {
+          var higher = a[0], tieEarlier = a[1], total = a[2];
+          var rank = higher + tieEarlier + 1;
+          var pct = total > 0 ? Math.max(1, Math.ceil((rank / total) * 100)) : 100;
+          return { rank: rank, total: total, pct: pct, row: row };
+        });
+      }
+      return supaCount('player_id=not.is.null').then(function (total) {
+        return { rank: null, total: total, pct: null, row: null };
+      });
+    }).then(function (me) {
+      return supaTop50().then(function (top) { return { me: me, top: top }; });
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════
+  //  v2.1 랭킹 모달 UI
+  // ═══════════════════════════════════════════════════════════════════════
+  var modalOpen = false;
+  var rankState = 'local'; // 'local' | 'loading' | 'live' | 'error'
+  var rankData = null;     // { me, top }
+  var rankReqSeq = 0;
+  var nickMsgTimer = null;
+
+  function mkEl(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function fmtTime(ms) {
+    var d = new Date(ms);
+    return pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function saveHistory() {
+    try { localStorage.setItem(HIST_KEY, JSON.stringify(history)); } catch (e) {}
+  }
+
+  function renderSyncBadge() {
+    syncBadgeEl.classList.remove('local', 'live', 'err');
+    if (!supaReady()) {
+      syncBadgeEl.textContent = 'Global Sync: Ready (로컬 기록 저장 중)';
+      syncBadgeEl.classList.add('local');
+    } else if (rankState === 'live') {
+      syncBadgeEl.textContent = 'Global Sync: Live · 실시간 세계 랭킹 연결됨';
+      syncBadgeEl.classList.add('live');
+    } else if (rankState === 'error') {
+      syncBadgeEl.textContent = 'Global Sync: Error · 지금은 내 기기 기록으로 표시';
+      syncBadgeEl.classList.add('err');
+    } else {
+      syncBadgeEl.textContent = 'Global Sync: Connecting… 실시간 세계 랭킹 불러오는 중';
+      syncBadgeEl.classList.add('local');
+    }
+  }
+
+  function renderMyRank() {
+    var p = tierProgress(best);
+    myTierPill.textContent = tierShort(p.tier);
+    myTierPill.style.color = p.tier.color;
+    myTierFill.style.width = p.pct.toFixed(1) + '%';
+    if (p.next) myNextTier.textContent = '다음 등급 ' + tierFull(p.next) + ' · ' + p.remain + '층 남음';
+    else myNextTier.textContent = '🔥 최고 등급 Grandmaster (그랜드마스터) 달성!';
+
+    if (!supaReady()) {
+      myRankNum.textContent = '—';
+      myRankSub.textContent = '로컬 모드 · 내 최고 ' + best + '층 · 도전 ' + plays + '회';
+      return;
+    }
+    if (rankState === 'loading') {
+      myRankNum.textContent = '…';
+      myRankSub.textContent = '세계 순위 불러오는 중…';
+    } else if (rankState === 'error') {
+      myRankNum.textContent = '—';
+      myRankSub.textContent = '연결 실패 — ↻ 새로고침을 눌러 다시 시도해 주세요';
+    } else if (rankState === 'live' && rankData) {
+      var me = rankData.me;
+      if (me && me.rank) {
+        myRankNum.textContent = '#' + me.rank;
+        myRankSub.textContent = '전 세계 ' + me.total + '명 중 · 상위 ' + me.pct + '% · 내 최고 ' + me.row.best_score + '층';
+      } else {
+        myRankNum.textContent = '—';
+        myRankSub.textContent = '한 층 이상 쌓으면 세계 랭킹에 등록됩니다 (현재 ' + me.total + '명)';
+      }
+    }
+  }
+
+  function renderTopList() {
+    topListEl.innerHTML = '';
+    if (rankState === 'loading') {
+      topListEl.appendChild(mkEl('div', 'rank-empty', '세계 랭킹 불러오는 중…'));
+      return;
+    }
+    if (rankState === 'error') {
+      topListEl.appendChild(mkEl('div', 'rank-empty', '실시간 랭킹을 불러오지 못했습니다. 네트워크를 확인하고 ↻ 를 눌러 주세요.'));
+      return;
+    }
+    var top = (rankData && rankData.top) || [];
+    if (!top.length) {
+      topListEl.appendChild(mkEl('div', 'rank-empty', '아직 등록된 기록이 없습니다 — 첫 번째 세계 기록을 남겨 보세요!'));
+      return;
+    }
+    var wrap = mkEl('div', 'rank-list');
+    for (var i = 0; i < top.length; i++) {
+      var r = top[i];
+      var t = TIERS[tierIndexFor(r.best_score)];
+      var row = mkEl('div', 'rank-row' + (r.player_id === playerId ? ' me' : ''));
+      row.appendChild(mkEl('span', 'rk', '#' + (i + 1)));
+      row.appendChild(mkEl('span', 'ti', t.icon));
+      row.appendChild(mkEl('span', 'nm', r.nickname || 'Player'));
+      row.appendChild(mkEl('span', 'sc', r.best_score + '층'));
+      wrap.appendChild(row);
+    }
+    topListEl.appendChild(wrap);
+  }
+
+  function renderHistory() {
+    historyListEl.innerHTML = '';
+    if (!history.length) {
+      historyListEl.appendChild(mkEl('div', 'rank-empty', '아직 기록이 없습니다 — 한 번 플레이해 보세요!'));
+      return;
+    }
+    var wrap = mkEl('div', 'rank-list');
+    var n = Math.min(history.length, 12);
+    for (var i = 0; i < n; i++) {
+      var h = history[i];
+      var t = TIERS[tierIndexFor(h.s)];
+      var row = mkEl('div', 'rank-row' + (h.s === best ? ' me' : ''));
+      row.appendChild(mkEl('span', 'ti', t.icon));
+      row.appendChild(mkEl('span', 'nm', h.s + '층 · ' + t.name));
+      row.appendChild(mkEl('span', 'dt', fmtTime(h.t)));
+      wrap.appendChild(row);
+    }
+    historyListEl.appendChild(wrap);
+  }
+
+  function renderTierTable() {
+    tierTableEl.innerHTML = '';
+    var curIdx = tierIndexFor(best);
+    var wrap = mkEl('div', 'rank-list');
+    for (var i = TIERS.length - 1; i >= 0; i--) {
+      var t = TIERS[i];
+      var row = mkEl('div', 'tier-row' + (i === curIdx ? ' cur' : ''));
+      row.appendChild(mkEl('span', 'ti', t.icon));
+      var tt = mkEl('span', 'tt', t.name + ' · ' + t.ko);
+      if (i === curIdx) tt.appendChild(mkEl('span', 'now', '내 등급'));
+      row.appendChild(tt);
+      row.appendChild(mkEl('span', 'rr', tierRangeText(t)));
+      wrap.appendChild(row);
+    }
+    tierTableEl.appendChild(wrap);
+  }
+
+  function renderRankNote() {
+    if (!supaReady()) {
+      rankNoteEl.textContent = '지금은 이 기기(localStorage)에만 기록이 저장됩니다. Supabase 무료 프로젝트를 연결하면 전 세계 실시간 Top 50 · 내 세계 순위 · 상위 % 가 켜집니다. (가짜 유저·점수는 표시하지 않습니다)';
+    } else if (rankState === 'live') {
+      rankNoteEl.textContent = '실시간 세계 랭킹 · 닉네임과 최고 점수만 익명으로 저장됩니다(로그인·이메일 없음). 같은 기록이면 먼저 달성한 사람이 위입니다.';
+    } else if (rankState === 'error') {
+      rankNoteEl.textContent = '세계 랭킹 서버에 연결하지 못했습니다. 내 기록은 이 기기에 그대로 저장되어 있습니다.';
+    } else {
+      rankNoteEl.textContent = '실시간 세계 랭킹을 불러오는 중입니다…';
+    }
+  }
+
+  function refreshRanking() {
+    if (supaReady()) liveSection.classList.remove('hidden');
+    else liveSection.classList.add('hidden');
+    rankRefreshBtn.classList.toggle('hidden', !supaReady());
+
+    if (!supaReady()) {
+      rankState = 'local';
+      renderSyncBadge();
+      renderMyRank();
+      renderHistory();
+      renderTierTable();
+      renderRankNote();
+      return;
+    }
+
+    var silent = !!(rankData && rankState === 'live');
+    if (!silent) {
+      rankState = 'loading';
+      renderSyncBadge();
+      renderMyRank();
+      renderTopList();
+      renderHistory();
+      renderTierTable();
+      renderRankNote();
+    }
+    var seq = ++rankReqSeq;
+    fetchGlobalRanking().then(function (data) {
+      if (seq !== rankReqSeq) return;
+      rankData = data;
+      rankState = 'live';
+      renderSyncBadge();
+      renderMyRank();
+      renderTopList();
+      renderHistory();
+      renderTierTable();
+      renderRankNote();
+    }).catch(function () {
+      if (seq !== rankReqSeq) return;
+      rankState = 'error';
+      renderSyncBadge();
+      renderMyRank();
+      renderTopList();
+      renderHistory();
+      renderTierTable();
+      renderRankNote();
+    });
+  }
+
+  function openRanking() {
+    modalOpen = true;
+    nickInput.value = nickname;
+    nickMsg.textContent = '';
+    rankOverlay.classList.remove('hidden');
+    rankScroll.scrollTop = 0;
+    refreshRanking();
+  }
+  function closeRanking() {
+    if (!modalOpen) return;
+    modalOpen = false;
+    rankOverlay.classList.add('hidden');
+  }
+
+  function setNickMsg(text) {
+    nickMsg.textContent = text;
+    if (nickMsgTimer) clearTimeout(nickMsgTimer);
+    var shown = text;
+    nickMsgTimer = setTimeout(function () {
+      if (nickMsg.textContent === shown) nickMsg.textContent = '';
+    }, 2800);
+  }
+
+  function saveNickname() {
+    var v = sanitizeNick(nickInput.value);
+    if (!v) { setNickMsg('닉네임을 1~16자로 입력해 주세요.'); return; }
+    var changed = (v !== nickname);
+    nickname = v;
+    nickInput.value = v;
+    try { localStorage.setItem(NICK_KEY, nickname); } catch (e) {}
+    if (!supaReady()) { setNickMsg('저장됨 ✓ (이 기기에만 저장)'); return; }
+    if (best < 1) { setNickMsg('저장됨 ✓ (한 층 이상 쌓으면 세계 랭킹에 등록됩니다)'); return; }
+    setNickMsg('저장됨 ✓ (세계 랭킹에 반영 중…)');
+    supaSubmit(best).then(function () {
+      if (changed) { rankData = null; refreshRanking(); }
+      setNickMsg('저장됨 ✓ (세계 랭킹에 반영됨)');
+    }).catch(function () {
+      setNickMsg('기기에 저장됨 — 서버 반영은 다음 연결 때 다시 시도됩니다');
+    });
+  }
+
   function blockHue(idx) { return (195 + idx * 14) % 360; }
   function paintBlock(el, idx) {
     var h = blockHue(idx);
@@ -477,6 +1314,7 @@
     scoreEl.textContent = '0';
     comboEl.classList.remove('show');
     updateSky();
+    refreshTierBadge();
     spawnNext();
     state = 'play';
     gameStartAt = Date.now();
@@ -566,6 +1404,7 @@
     scoreEl.classList.remove('pop');
     void scoreEl.offsetWidth;
     scoreEl.classList.add('pop');
+    refreshTierBadge();
     updateSky();
 
     if (score >= 4) {
@@ -589,6 +1428,12 @@
       localStorage.setItem(DAILY_KEY, String(daily));
       localStorage.setItem(DATE_KEY, t);
     } catch (e) {}
+    // v2.1: 이번 판 기록을 로컬 히스토리에 남긴다 (0층은 제외)
+    if (score > 0) {
+      history.unshift({ s: score, t: Date.now() });
+      if (history.length > HISTORY_MAX) history.length = HISTORY_MAX;
+      saveHistory();
+    }
     bestEl.textContent = best;
     dailyEl.textContent = daily;
     playsEl.textContent = plays;
@@ -602,6 +1447,12 @@
     overDaily.textContent = daily + '층';
     overBest.textContent = best + '층';
     overPlays.textContent = '도전 ' + plays + '회';
+    updateOverTier();
+    refreshTierBadge();
+    // v2.1: 신기록이면 세계 랭킹에 조용히 반영 (실패해도 게임 흐름은 그대로)
+    if (isNew && supaReady() && best >= 1) {
+      supaSubmit(best).catch(function () {});
+    }
     setTimeout(function () {
       overOverlay.classList.remove('hidden');
     }, 320);
@@ -616,7 +1467,7 @@
     initGame();
   }
   function onStageTap(e) {
-    if (state !== 'play') return;
+    if (state !== 'play' || modalOpen) return;
     if (e && e.cancelable) e.preventDefault();
     var now = Date.now();
     if (now - gameStartAt < 280) return;
@@ -639,6 +1490,26 @@
     if (!muted) sfxPlace(0);
   });
 
+  // v2.1: 랭킹 모달 핸들러
+  rankBtn.addEventListener('click', function (e) { e.stopPropagation(); openRanking(); });
+  overRankBtn.addEventListener('click', function (e) { e.stopPropagation(); openRanking(); });
+  rankCloseBtn.addEventListener('click', function (e) { e.stopPropagation(); closeRanking(); });
+  rankRefreshBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    rankData = null;
+    refreshRanking();
+  });
+  rankOverlay.addEventListener('click', function (e) {
+    if (e.target === rankOverlay) closeRanking();
+  });
+  document.addEventListener('keydown', function (e) {
+    if ((e.key === 'Escape' || e.key === 'Esc') && modalOpen) closeRanking();
+  });
+  nickSaveBtn.addEventListener('click', function (e) { e.stopPropagation(); saveNickname(); });
+  nickInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); saveNickname(); }
+  });
+
   // Main animation loop (pure DOM positions!)
   function tick(ts) {
     if (!lastTs) lastTs = ts;
@@ -650,7 +1521,7 @@
       world.style.transform = 'translateY(' + Math.round(camOffset) + 'px)';
     }
 
-    if (state === 'play' && current && curEl) {
+    if (state === 'play' && !modalOpen && current && curEl) {
       current.x += current.dir * current.speed * dt;
       var minX = -current.w * 0.1;
       var maxX = W - current.w * 0.9;

@@ -3,7 +3,7 @@
 
 - AndroidManifest.xml: VIBRATE 권한 추가, 세로 고정(portrait)
 - res/values/strings.xml: 앱 이름 '스택 업!' 확인
-- app/build.gradle: versionCode 2 / versionName 2.0.0, 서명 설정
+- app/build.gradle: versionCode 3 / versionName 2.1.0, 서명 설정
     * ANDROID_KEYSTORE_BASE64 시크릿이 있으면 → upload keystore로 release 서명
     * 없으면 → debug 키로 서명 (CI 검증용 .aab, Play 업로드 전 upload key 등록 필요)
 - 런처 아이콘: android-assets/icons/ 의 mipmap·values 리소스로 교체
@@ -25,8 +25,8 @@ APP_GRADLE = ANDROID / "app" / "build.gradle"
 GRADLE_PROPS = ANDROID / "gradle.properties"
 ICON_SRC = ROOT / "android-assets" / "icons"
 
-VERSION_CODE = "2"
-VERSION_NAME = "2.0.0"
+VERSION_CODE = "3"
+VERSION_NAME = "2.1.0"
 APP_NAME = "스택 업!"
 
 

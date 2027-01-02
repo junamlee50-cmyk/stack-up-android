@@ -1,6 +1,6 @@
 {
   "name": "stack-up-game",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "스택 업! 원터치 쌓기 — Capacitor Android wrapper for Google Play (AAB)",
   "scripts": {
